@@ -485,6 +485,27 @@ export class PanelSupabaseRepository implements IPanelRepository {
       households: [],
     }
   }
+
+  async getPaymentDetails(): Promise<Record<string, unknown>[]> {
+    // Supabase: not applicable for this view — return empty array
+    return []
+  }
+
+  async updatePaymentDetails(): Promise<Record<string, unknown> | null> {
+    return null
+  }
+
+  async getPaymentHhids(): Promise<{ hhid: string; name_surname: string | null }[]> {
+    return []
+  }
+
+  async getIncentivePayments(): Promise<Record<string, unknown>[]> {
+    return []
+  }
+
+  async upsertIncentivePayment(): Promise<Record<string, unknown>> {
+    throw new Error('Incentive payments are only supported on RDS')
+  }
 }
 
 

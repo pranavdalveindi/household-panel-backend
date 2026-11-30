@@ -138,4 +138,137 @@ export const getPanelViewership = async (req: AuthRequest, res: Response): Promi
   }
 }
 
+/**
+ * GET /api/panel/payments
+ * Returns all rows from the hh_payment_details view.
+ */
+export const getPanelPayments = async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const { repo, source } = getPanelRepositoryWithSource(req)
+    console.log(`[Panel API] /payments served from: ${source}`)
+    res.setHeader('x-data-source', source)
+    const data = await repo.getPaymentDetails()
+    res.json(data)
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : 'Unknown error'
+    res.status(500).json({ error: 'Failed to fetch payment details', details: message })
+  }
+}
+
+/**
+ * PATCH /api/panel/payments/:id
+ * Updates incentive, one_time_bonus, and quarterly_performance for a household payment row.
+ */
+export const updatePanelPayment = async (req: AuthRequest, res: Response): Promise<void> => {
+  const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id
+  if (!id) {
+    res.status(400).json({ error: 'Payment record ID is required' })
+    return
+  }
+
+  const parseNumeric = (val: unknown): number | null => {
+    if (val === null || val === undefined || val === '') return null
+    const num = Number(val)
+    return Number.isFinite(num) ? num : null
+  }
+
+  try {
+    const { repo, source } = getPanelRepositoryWithSource(req)
+    res.setHeader('x-data-source', source)
+    await repo.updatePaymentDetails(id, {
+      incentive: parseNumeric(req.body?.incentive),
+      one_time_bonus: parseNumeric(req.body?.one_time_bonus),
+      quarterly_performance: parseNumeric(req.body?.quarterly_performance),
+    })
+
+    // Echo the saved values back so the frontend can update local display state
+    res.json({
+      hhid: id,
+      incentive: parseNumeric(req.body?.incentive),
+      one_time_bonus: parseNumeric(req.body?.one_time_bonus),
+      quarterly_performance: parseNumeric(req.body?.quarterly_performance),
+    })
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : 'Unknown error'
+    res.status(500).json({ error: 'Failed to update payment details', details: message })
+  }
+}
+
+/**
+ * GET /api/panel/payments/hhids
+ * Returns distinct hhids from hh_payment_info for searchable dropdown.
+ */
+export const getPaymentHhids = async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const { repo, source } = getPanelRepositoryWithSource(req)
+    res.setHeader('x-data-source', source)
+    const data = await repo.getPaymentHhids()
+    res.json(data)
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : 'Unknown error'
+    res.status(500).json({ error: 'Failed to fetch payment HHIDs', details: message })
+  }
+}
+
+/**
+ * GET /api/panel/incentives?hhid=...&year=...
+ * Returns existing hh_incentive_payments rows for a given hhid (and optional year).
+ */
+export const getIncentivePayments = async (req: AuthRequest, res: Response): Promise<void> => {
+  const hhid = typeof req.query.hhid === 'string' ? req.query.hhid.trim() : ''
+  if (!hhid) {
+    res.status(400).json({ error: 'hhid query parameter is required' })
+    return
+  }
+
+  const yearRaw = typeof req.query.year === 'string' ? Number(req.query.year) : undefined
+  const year = yearRaw !== undefined && Number.isFinite(yearRaw) ? yearRaw : undefined
+
+  try {
+    const { repo, source } = getPanelRepositoryWithSource(req)
+    res.setHeader('x-data-source', source)
+    const data = await repo.getIncentivePayments(hhid, year)
+    res.json(data)
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : 'Unknown error'
+    res.status(500).json({ error: 'Failed to fetch incentive payments', details: message })
+  }
+}
+
+/**
+ * POST /api/panel/incentives
+ * Upserts monthly incentive payment data into hh_incentive_payments.
+ */
+export const upsertIncentivePayment = async (req: AuthRequest, res: Response): Promise<void> => {
+  const hhid = typeof req.body?.hhid === 'string' ? req.body.hhid.trim() : ''
+  const year = Number(req.body?.year)
+  const month = typeof req.body?.month === 'string' ? req.body.month.trim().toLowerCase() : ''
+
+  if (!hhid || !Number.isFinite(year) || !month) {
+    res.status(400).json({ error: 'hhid, year, and month are required' })
+    return
+  }
+
+  const parseNum = (val: unknown): number | null => {
+    if (val === null || val === undefined || val === '') return null
+    const n = Number(val)
+    return Number.isFinite(n) ? n : null
+  }
+
+  try {
+    const { repo, source } = getPanelRepositoryWithSource(req)
+    res.setHeader('x-data-source', source)
+    const row = await repo.upsertIncentivePayment({
+      hhid,
+      year,
+      month,
+      amount: parseNum(req.body?.amount),
+    })
+    res.json(row)
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : 'Unknown error'
+    res.status(500).json({ error: 'Failed to save incentive payment', details: message })
+  }
+}
+
 

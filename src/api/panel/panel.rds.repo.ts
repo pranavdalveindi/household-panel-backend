@@ -805,6 +805,93 @@ export class PanelRdsRepository implements IPanelRepository {
 
     return summary
   }
+
+  async getPaymentDetails(): Promise<Record<string, unknown>[]> {
+    const result = await rdsPool.query('SELECT * FROM hh_payment_details ORDER BY 1')
+    return result.rows
+  }
+
+  async updatePaymentDetails(
+    hhid: string,
+    payload: {
+      incentive?: number | null
+      one_time_bonus?: number | null
+      quarterly_performance?: number | null
+    }
+  ): Promise<Record<string, unknown> | null> {
+    const result = await rdsPool.query(
+      `INSERT INTO hh_incentive_payments (hhid, year, incentive, one_time_bonus, quarterly_performance)
+       VALUES ($1, EXTRACT(YEAR FROM NOW())::int, $2, $3, $4)
+       ON CONFLICT (hhid, year)
+       DO UPDATE SET
+         incentive = EXCLUDED.incentive,
+         one_time_bonus = EXCLUDED.one_time_bonus,
+         quarterly_performance = EXCLUDED.quarterly_performance,
+         updated_at = now()
+       RETURNING *`,
+      [
+        hhid,
+        payload.incentive ?? null,
+        payload.one_time_bonus ?? null,
+        payload.quarterly_performance ?? null,
+      ]
+    )
+    return result.rows[0] ?? null
+  }
+
+  async getPaymentHhids(): Promise<{ hhid: string; name_surname: string | null }[]> {
+    const result = await rdsPool.query(
+      'SELECT DISTINCT hhid, name_surname FROM hh_payment_info WHERE hhid IS NOT NULL ORDER BY hhid ASC'
+    )
+    return result.rows
+  }
+
+  async getIncentivePayments(hhid: string, year?: number): Promise<Record<string, unknown>[]> {
+    if (year !== undefined) {
+      const result = await rdsPool.query(
+        'SELECT * FROM hh_incentive_payments WHERE hhid = $1 AND year = $2 ORDER BY year DESC',
+        [hhid, year]
+      )
+      return result.rows
+    }
+    const result = await rdsPool.query(
+      'SELECT * FROM hh_incentive_payments WHERE hhid = $1 ORDER BY year DESC',
+      [hhid]
+    )
+    return result.rows
+  }
+
+  async upsertIncentivePayment(payload: {
+    hhid: string
+    year: number
+    month: string
+    amount: number | null
+  }): Promise<Record<string, unknown>> {
+    const ALLOWED_MONTHS = new Set([
+      'jan', 'feb', 'mar', 'apr', 'may', 'jun',
+      'jul', 'aug', 'sep', 'oct', 'nov', 'dec',
+    ])
+    const monthCol = payload.month.toLowerCase().trim()
+    if (!ALLOWED_MONTHS.has(monthCol)) {
+      throw new Error(`Invalid month column: ${payload.month}`)
+    }
+
+    const sql = `
+      INSERT INTO hh_incentive_payments (hhid, year, ${monthCol})
+      VALUES ($1, $2, $3)
+      ON CONFLICT (hhid, year)
+      DO UPDATE SET
+        ${monthCol} = EXCLUDED.${monthCol},
+        updated_at = now()
+      RETURNING *
+    `
+    const result = await rdsPool.query(sql, [
+      payload.hhid,
+      payload.year,
+      payload.amount,
+    ])
+    return result.rows[0]
+  }
 }
 
 
