@@ -814,11 +814,49 @@ export class PanelRdsRepository implements IPanelRepository {
   async updatePaymentDetails(
     hhid: string,
     payload: {
+      name_surname?: string | null
+      mode_of_payment?: string | null
+      bank_acc_no?: string | null
+      passport_number?: string | null
       incentive?: number | null
       one_time_bonus?: number | null
       quarterly_performance?: number | null
     }
   ): Promise<Record<string, unknown> | null> {
+    // 1. Update hh_payment_info (or insert if hhid doesn't exist yet)
+    const infoUpdate = await rdsPool.query(
+      `UPDATE hh_payment_info
+       SET name_surname = $1,
+           mode_of_payment = $2,
+           bank_acc_no = $3,
+           passport_number = $4,
+           updated_at = NOW()
+       WHERE id::text = $5 OR hhid = $5
+       RETURNING *`,
+      [
+        payload.name_surname ?? null,
+        payload.mode_of_payment ?? null,
+        payload.bank_acc_no ?? null,
+        payload.passport_number ?? null,
+        hhid,
+      ]
+    )
+
+    if (infoUpdate.rowCount === 0) {
+      await rdsPool.query(
+        `INSERT INTO hh_payment_info (hhid, name_surname, mode_of_payment, bank_acc_no, passport_number)
+         VALUES ($1, $2, $3, $4, $5)`,
+        [
+          hhid,
+          payload.name_surname ?? null,
+          payload.mode_of_payment ?? null,
+          payload.bank_acc_no ?? null,
+          payload.passport_number ?? null,
+        ]
+      )
+    }
+
+    // 2. Upsert incentive, one_time_bonus, quarterly_performance into hh_incentive_payments
     const result = await rdsPool.query(
       `INSERT INTO hh_incentive_payments (hhid, year, incentive, one_time_bonus, quarterly_performance)
        VALUES ($1, EXTRACT(YEAR FROM NOW())::int, $2, $3, $4)

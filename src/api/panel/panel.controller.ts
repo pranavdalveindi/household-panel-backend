@@ -172,21 +172,43 @@ export const updatePanelPayment = async (req: AuthRequest, res: Response): Promi
     return Number.isFinite(num) ? num : null
   }
 
+  const parseText = (val: unknown): string | null => {
+    if (val === null || val === undefined) return null
+    const str = String(val).trim()
+    return str === '' ? null : str
+  }
+
+  const name_surname = parseText(req.body?.name_surname)
+  const mode_of_payment = parseText(req.body?.mode_of_payment)
+  const bank_acc_no = parseText(req.body?.bank_acc_no)
+  const passport_number = parseText(req.body?.passport_number)
+  const incentive = parseNumeric(req.body?.incentive)
+  const one_time_bonus = parseNumeric(req.body?.one_time_bonus)
+  const quarterly_performance = parseNumeric(req.body?.quarterly_performance)
+
   try {
     const { repo, source } = getPanelRepositoryWithSource(req)
     res.setHeader('x-data-source', source)
     await repo.updatePaymentDetails(id, {
-      incentive: parseNumeric(req.body?.incentive),
-      one_time_bonus: parseNumeric(req.body?.one_time_bonus),
-      quarterly_performance: parseNumeric(req.body?.quarterly_performance),
+      name_surname,
+      mode_of_payment,
+      bank_acc_no,
+      passport_number,
+      incentive,
+      one_time_bonus,
+      quarterly_performance,
     })
 
     // Echo the saved values back so the frontend can update local display state
     res.json({
       hhid: id,
-      incentive: parseNumeric(req.body?.incentive),
-      one_time_bonus: parseNumeric(req.body?.one_time_bonus),
-      quarterly_performance: parseNumeric(req.body?.quarterly_performance),
+      name_surname,
+      mode_of_payment,
+      bank_acc_no,
+      passport_number,
+      incentive,
+      one_time_bonus,
+      quarterly_performance,
     })
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Unknown error'
