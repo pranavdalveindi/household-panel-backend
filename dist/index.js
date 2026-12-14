@@ -7,7 +7,9 @@ require("./database/rds");
 const express_1 = __importDefault(require("express"));
 const cors_1 = __importDefault(require("cors"));
 const helmet_1 = __importDefault(require("helmet"));
+const swagger_ui_express_1 = __importDefault(require("swagger-ui-express"));
 const env_1 = require("./config/env");
+const swagger_1 = require("./config/swagger");
 const auth_1 = require("./middleware/auth");
 const auth_routes_1 = __importDefault(require("./api/auth/auth.routes"));
 const panel_routes_1 = __importDefault(require("./api/panel/panel.routes"));
@@ -37,6 +39,8 @@ app.use((0, cors_1.default)({
 app.use(express_1.default.json());
 // Public routes
 app.get('/health', (_, res) => res.json({ status: 'ok' }));
+app.get('/api-docs.json', (_, res) => res.json(swagger_1.swaggerSpec));
+app.use('/api-docs', swagger_ui_express_1.default.serve, swagger_ui_express_1.default.setup(swagger_1.swaggerSpec));
 app.use('/api/auth', auth_routes_1.default);
 // Authenticated Panel routes (Served via RDS in Prod or Supabase in Dev)
 app.use(auth_1.authenticate);

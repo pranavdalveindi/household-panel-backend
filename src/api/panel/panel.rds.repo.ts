@@ -884,17 +884,23 @@ export class PanelRdsRepository implements IPanelRepository {
     return result.rows
   }
 
-  async getIncentivePayments(hhid: string, year?: number): Promise<Record<string, unknown>[]> {
-    if (year !== undefined) {
+  async getIncentivePayments(hhid?: string, year?: number): Promise<Record<string, unknown>[]> {
+    if (hhid && year !== undefined) {
       const result = await rdsPool.query(
         'SELECT * FROM hh_incentive_payments WHERE hhid = $1 AND year = $2 ORDER BY year DESC',
         [hhid, year]
       )
       return result.rows
     }
+    if (hhid) {
+      const result = await rdsPool.query(
+        'SELECT * FROM hh_incentive_payments WHERE hhid = $1 ORDER BY year DESC',
+        [hhid]
+      )
+      return result.rows
+    }
     const result = await rdsPool.query(
-      'SELECT * FROM hh_incentive_payments WHERE hhid = $1 ORDER BY year DESC',
-      [hhid]
+      'SELECT * FROM hh_incentive_payments ORDER BY year DESC, hhid ASC'
     )
     return result.rows
   }

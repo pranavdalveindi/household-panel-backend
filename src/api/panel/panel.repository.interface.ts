@@ -31,7 +31,7 @@ export interface IPanelRepository {
     }
   ): Promise<Record<string, unknown> | null>
   getPaymentHhids(): Promise<{ hhid: string; name_surname: string | null }[]>
-  getIncentivePayments(hhid: string, year?: number): Promise<Record<string, unknown>[]>
+  getIncentivePayments(hhid?: string, year?: number): Promise<Record<string, unknown>[]>
   upsertIncentivePayment(payload: {
     hhid: string
     year: number

@@ -2,7 +2,10 @@ import './database/rds'
 import express from 'express'
 import cors from 'cors'
 import helmet from 'helmet'
+import rateLimit from 'express-rate-limit'
+import swaggerUi from 'swagger-ui-express'
 import { env } from './config/env'
+import { swaggerSpec } from './config/swagger'
 import { authenticate } from './middleware/auth'
 import authRouter from './api/auth/auth.routes'
 import panelRouter from './api/panel/panel.routes'
@@ -37,12 +40,23 @@ app.use(
 
 app.use(express.json())
 
+const authLimiter = rateLimit({
+  windowMs: 5 * 60 * 1000, // 5 minutes
+  max: 5, // 5 attempts per 5 minutes
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Too many login attempts. Please try again after 5 minutes.' },
+})
+
 // Public routes
 app.get('/health', (_, res) => res.json({ status: 'ok' }))
+app.use('/api/auth/login', authLimiter)
 app.use('/api/auth', authRouter)
 
-// Authenticated Panel routes (Served via RDS in Prod or Supabase in Dev)
+// Authenticated routes (Served via RDS in Prod or Supabase in Dev)
 app.use(authenticate)
+app.get('/api-docs.json', (_, res) => res.json(swaggerSpec))
+app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec))
 app.use('/api/panel', panelRouter)
 app.use('/api/admin/users', usersRouter)
 

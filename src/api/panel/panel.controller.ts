@@ -237,11 +237,9 @@ export const getPaymentHhids = async (req: AuthRequest, res: Response): Promise<
  * Returns existing hh_incentive_payments rows for a given hhid (and optional year).
  */
 export const getIncentivePayments = async (req: AuthRequest, res: Response): Promise<void> => {
-  const hhid = typeof req.query.hhid === 'string' ? req.query.hhid.trim() : ''
-  if (!hhid) {
-    res.status(400).json({ error: 'hhid query parameter is required' })
-    return
-  }
+  const hhid = typeof req.query.hhid === 'string' && req.query.hhid.trim() !== ''
+    ? req.query.hhid.trim()
+    : undefined
 
   const yearRaw = typeof req.query.year === 'string' ? Number(req.query.year) : undefined
   const year = yearRaw !== undefined && Number.isFinite(yearRaw) ? yearRaw : undefined
