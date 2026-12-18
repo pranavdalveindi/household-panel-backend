@@ -12,6 +12,11 @@ import {
   getPaymentHhids,
   getIncentivePayments,
   upsertIncentivePayment,
+  getQuestionnaireHhids,
+  getQuestionnaireByHhid,
+  getQuestionnaireKeyMap,
+  upsertQuestionnaire,
+  getAllQuestionnaires,
 } from './panel.controller'
 
 const router = Router()
@@ -29,6 +34,11 @@ router.get('/payments/hhids', getPaymentHhids)
 router.patch('/payments/:id', updatePanelPayment)
 router.get('/incentives', getIncentivePayments)
 router.post('/incentives', upsertIncentivePayment)
+router.get('/questionnaire/hhids', getQuestionnaireHhids)
+router.get('/questionnaire/keymap', getQuestionnaireKeyMap)
+router.get('/questionnaire/all', getAllQuestionnaires)
+router.get('/questionnaire/:hhid', getQuestionnaireByHhid)
+router.post('/questionnaire', upsertQuestionnaire)
 
 export default router
 

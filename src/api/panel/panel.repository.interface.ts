@@ -38,5 +38,16 @@ export interface IPanelRepository {
     month: string
     amount: number | null
   }): Promise<Record<string, unknown>>
+  getQuestionnaireHhids(): Promise<string[]>
+  getQuestionnaireByHhid(hhid: string): Promise<{
+    raw: Record<string, unknown> | null
+    keyMap: Record<string, unknown>[]
+  }>
+  getQuestionnaireKeyMap(): Promise<Record<string, unknown>[]>
+  upsertQuestionnaire(
+    hhid: string,
+    responses: Record<string, unknown>
+  ): Promise<Record<string, unknown>>
+  getAllQuestionnaires(): Promise<Record<string, unknown>[]>
 }
 

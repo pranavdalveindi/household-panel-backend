@@ -506,6 +506,29 @@ export class PanelSupabaseRepository implements IPanelRepository {
   async upsertIncentivePayment(): Promise<Record<string, unknown>> {
     throw new Error('Incentive payments are only supported on RDS')
   }
+
+  async getQuestionnaireHhids(): Promise<string[]> {
+    return []
+  }
+
+  async getQuestionnaireByHhid(): Promise<{
+    raw: Record<string, unknown> | null
+    keyMap: Record<string, unknown>[]
+  }> {
+    return { raw: null, keyMap: [] }
+  }
+
+  async getQuestionnaireKeyMap(): Promise<Record<string, unknown>[]> {
+    return []
+  }
+
+  async upsertQuestionnaire(): Promise<Record<string, unknown>> {
+    throw new Error('Questionnaire is only supported on RDS')
+  }
+
+  async getAllQuestionnaires(): Promise<Record<string, unknown>[]> {
+    return []
+  }
 }
 
 

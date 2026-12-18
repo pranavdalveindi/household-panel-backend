@@ -936,6 +936,85 @@ export class PanelRdsRepository implements IPanelRepository {
     ])
     return result.rows[0]
   }
+
+  async getQuestionnaireHhids(): Promise<string[]> {
+    const result = await rdsPool.query(
+      'SELECT hhid FROM questionnaire_raw WHERE hhid IS NOT NULL ORDER BY hhid ASC'
+    )
+    return result.rows.map((r) => String(r.hhid))
+  }
+
+  async getQuestionnaireByHhid(hhid: string): Promise<{
+    raw: Record<string, unknown> | null
+    keyMap: Record<string, unknown>[]
+  }> {
+    const [rawRes, mapRes] = await Promise.all([
+      rdsPool.query('SELECT * FROM questionnaire_raw WHERE hhid = $1 LIMIT 1', [hhid]),
+      rdsPool.query('SELECT id, variable_name, question_text, code, label FROM questionnaire_key_map ORDER BY id ASC'),
+    ])
+    return {
+      raw: rawRes.rows[0] ?? null,
+      keyMap: mapRes.rows,
+    }
+  }
+
+  async getQuestionnaireKeyMap(): Promise<Record<string, unknown>[]> {
+    const result = await rdsPool.query(
+      'SELECT id, variable_name, question_text, code, label FROM questionnaire_key_map ORDER BY id ASC'
+    )
+    return result.rows
+  }
+
+  async upsertQuestionnaire(
+    hhid: string,
+    responses: Record<string, unknown>
+  ): Promise<Record<string, unknown>> {
+    // Discover valid columns in questionnaire_raw to prevent SQL injection / unknown column errors
+    const colRes = await rdsPool.query(
+      `SELECT column_name FROM information_schema.columns WHERE table_name = 'questionnaire_raw'`
+    )
+    const validCols = new Set(colRes.rows.map((r) => String(r.column_name)))
+
+    const entries = Object.entries(responses).filter(
+      ([col]) => col !== 'hhid' && validCols.has(col)
+    )
+
+    const cols = ['hhid', ...entries.map(([col]) => col)]
+    const values: unknown[] = [
+      hhid,
+      ...entries.map(([, val]) => (val === '' || val === undefined ? null : val)),
+    ]
+    const placeholders = cols.map((_, i) => `$${i + 1}`).join(', ')
+
+    if (entries.length === 0) {
+      const result = await rdsPool.query(
+        `INSERT INTO questionnaire_raw (hhid) VALUES ($1) ON CONFLICT (hhid) DO NOTHING RETURNING *`,
+        [hhid]
+      )
+      return result.rows[0] ?? { hhid }
+    }
+
+    const updateSet = entries
+      .map(([col]) => `${col} = EXCLUDED.${col}`)
+      .join(', ')
+
+    const sql = `
+      INSERT INTO questionnaire_raw (${cols.join(', ')})
+      VALUES (${placeholders})
+      ON CONFLICT (hhid)
+      DO UPDATE SET ${updateSet}
+      RETURNING *
+    `
+    const result = await rdsPool.query(sql, values)
+    return result.rows[0]
+  }
+
+  async getAllQuestionnaires(): Promise<Record<string, unknown>[]> {
+    const result = await rdsPool.query(
+      'SELECT * FROM questionnaire_raw ORDER BY hhid ASC'
+    )
+    return result.rows
+  }
 }
 
 

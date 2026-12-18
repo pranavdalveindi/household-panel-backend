@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.upsertIncentivePayment = exports.getIncentivePayments = exports.getPaymentHhids = exports.updatePanelPayment = exports.getPanelPayments = exports.getPanelViewership = exports.getPanelDemographics = exports.getPanelUpdates = exports.getPanelUnclassified = exports.getPanelRegion = exports.getPanelHeatmap = exports.getPanelSummary = void 0;
+exports.getAllQuestionnaires = exports.upsertQuestionnaire = exports.getQuestionnaireKeyMap = exports.getQuestionnaireByHhid = exports.getQuestionnaireHhids = exports.upsertIncentivePayment = exports.getIncentivePayments = exports.getPaymentHhids = exports.updatePanelPayment = exports.getPanelPayments = exports.getPanelViewership = exports.getPanelDemographics = exports.getPanelUpdates = exports.getPanelUnclassified = exports.getPanelRegion = exports.getPanelHeatmap = exports.getPanelSummary = void 0;
 const panel_repository_1 = require("./panel.repository");
 /**
  * GET /api/panel/summary
@@ -291,3 +291,99 @@ const upsertIncentivePayment = async (req, res) => {
     }
 };
 exports.upsertIncentivePayment = upsertIncentivePayment;
+/**
+ * GET /api/panel/questionnaire/hhids
+ * Returns list of hhids from questionnaire_raw.
+ */
+const getQuestionnaireHhids = async (req, res) => {
+    try {
+        const { repo, source } = (0, panel_repository_1.getPanelRepositoryWithSource)(req);
+        res.setHeader('x-data-source', source);
+        const data = await repo.getQuestionnaireHhids();
+        res.json(data);
+    }
+    catch (err) {
+        const message = err instanceof Error ? err.message : 'Unknown error';
+        res.status(500).json({ error: 'Failed to fetch questionnaire HHIDs', details: message });
+    }
+};
+exports.getQuestionnaireHhids = getQuestionnaireHhids;
+/**
+ * GET /api/panel/questionnaire/:hhid
+ * Returns raw questionnaire row + key_map for a given hhid.
+ */
+const getQuestionnaireByHhid = async (req, res) => {
+    const hhid = Array.isArray(req.params.hhid) ? req.params.hhid[0] : req.params.hhid;
+    if (!hhid) {
+        res.status(400).json({ error: 'hhid parameter is required' });
+        return;
+    }
+    try {
+        const { repo, source } = (0, panel_repository_1.getPanelRepositoryWithSource)(req);
+        res.setHeader('x-data-source', source);
+        const data = await repo.getQuestionnaireByHhid(hhid);
+        res.json(data);
+    }
+    catch (err) {
+        const message = err instanceof Error ? err.message : 'Unknown error';
+        res.status(500).json({ error: 'Failed to fetch questionnaire data', details: message });
+    }
+};
+exports.getQuestionnaireByHhid = getQuestionnaireByHhid;
+/**
+ * GET /api/panel/questionnaire/keymap
+ * Returns the full questionnaire_key_map for building the form.
+ */
+const getQuestionnaireKeyMap = async (req, res) => {
+    try {
+        const { repo, source } = (0, panel_repository_1.getPanelRepositoryWithSource)(req);
+        res.setHeader('x-data-source', source);
+        const data = await repo.getQuestionnaireKeyMap();
+        res.json(data);
+    }
+    catch (err) {
+        const message = err instanceof Error ? err.message : 'Unknown error';
+        res.status(500).json({ error: 'Failed to fetch questionnaire key map', details: message });
+    }
+};
+exports.getQuestionnaireKeyMap = getQuestionnaireKeyMap;
+/**
+ * POST /api/panel/questionnaire
+ * Upserts a household's questionnaire responses into questionnaire_raw.
+ */
+const upsertQuestionnaire = async (req, res) => {
+    const hhid = typeof req.body?.hhid === 'string' ? req.body.hhid.trim() : '';
+    const responses = req.body?.responses;
+    if (!hhid || !responses || typeof responses !== 'object') {
+        res.status(400).json({ error: 'hhid and responses object are required' });
+        return;
+    }
+    try {
+        const { repo, source } = (0, panel_repository_1.getPanelRepositoryWithSource)(req);
+        res.setHeader('x-data-source', source);
+        const saved = await repo.upsertQuestionnaire(hhid, responses);
+        res.json(saved);
+    }
+    catch (err) {
+        const message = err instanceof Error ? err.message : 'Unknown error';
+        res.status(500).json({ error: 'Failed to save questionnaire', details: message });
+    }
+};
+exports.upsertQuestionnaire = upsertQuestionnaire;
+/**
+ * GET /api/panel/questionnaire/all
+ * Returns all rows from questionnaire_raw.
+ */
+const getAllQuestionnaires = async (req, res) => {
+    try {
+        const { repo, source } = (0, panel_repository_1.getPanelRepositoryWithSource)(req);
+        res.setHeader('x-data-source', source);
+        const data = await repo.getAllQuestionnaires();
+        res.json(data);
+    }
+    catch (err) {
+        const message = err instanceof Error ? err.message : 'Unknown error';
+        res.status(500).json({ error: 'Failed to fetch all questionnaires', details: message });
+    }
+};
+exports.getAllQuestionnaires = getAllQuestionnaires;

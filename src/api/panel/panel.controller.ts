@@ -291,4 +291,98 @@ export const upsertIncentivePayment = async (req: AuthRequest, res: Response): P
   }
 }
 
+/**
+ * GET /api/panel/questionnaire/hhids
+ * Returns list of hhids from questionnaire_raw.
+ */
+export const getQuestionnaireHhids = async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const { repo, source } = getPanelRepositoryWithSource(req)
+    res.setHeader('x-data-source', source)
+    const data = await repo.getQuestionnaireHhids()
+    res.json(data)
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : 'Unknown error'
+    res.status(500).json({ error: 'Failed to fetch questionnaire HHIDs', details: message })
+  }
+}
+
+/**
+ * GET /api/panel/questionnaire/:hhid
+ * Returns raw questionnaire row + key_map for a given hhid.
+ */
+export const getQuestionnaireByHhid = async (req: AuthRequest, res: Response): Promise<void> => {
+  const hhid = Array.isArray(req.params.hhid) ? req.params.hhid[0] : req.params.hhid
+  if (!hhid) {
+    res.status(400).json({ error: 'hhid parameter is required' })
+    return
+  }
+
+  try {
+    const { repo, source } = getPanelRepositoryWithSource(req)
+    res.setHeader('x-data-source', source)
+    const data = await repo.getQuestionnaireByHhid(hhid)
+    res.json(data)
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : 'Unknown error'
+    res.status(500).json({ error: 'Failed to fetch questionnaire data', details: message })
+  }
+}
+
+/**
+ * GET /api/panel/questionnaire/keymap
+ * Returns the full questionnaire_key_map for building the form.
+ */
+export const getQuestionnaireKeyMap = async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const { repo, source } = getPanelRepositoryWithSource(req)
+    res.setHeader('x-data-source', source)
+    const data = await repo.getQuestionnaireKeyMap()
+    res.json(data)
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : 'Unknown error'
+    res.status(500).json({ error: 'Failed to fetch questionnaire key map', details: message })
+  }
+}
+
+/**
+ * POST /api/panel/questionnaire
+ * Upserts a household's questionnaire responses into questionnaire_raw.
+ */
+export const upsertQuestionnaire = async (req: AuthRequest, res: Response): Promise<void> => {
+  const hhid = typeof req.body?.hhid === 'string' ? req.body.hhid.trim() : ''
+  const responses = req.body?.responses
+
+  if (!hhid || !responses || typeof responses !== 'object') {
+    res.status(400).json({ error: 'hhid and responses object are required' })
+    return
+  }
+
+  try {
+    const { repo, source } = getPanelRepositoryWithSource(req)
+    res.setHeader('x-data-source', source)
+    const saved = await repo.upsertQuestionnaire(hhid, responses as Record<string, unknown>)
+    res.json(saved)
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : 'Unknown error'
+    res.status(500).json({ error: 'Failed to save questionnaire', details: message })
+  }
+}
+
+/**
+ * GET /api/panel/questionnaire/all
+ * Returns all rows from questionnaire_raw.
+ */
+export const getAllQuestionnaires = async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const { repo, source } = getPanelRepositoryWithSource(req)
+    res.setHeader('x-data-source', source)
+    const data = await repo.getAllQuestionnaires()
+    res.json(data)
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : 'Unknown error'
+    res.status(500).json({ error: 'Failed to fetch all questionnaires', details: message })
+  }
+}
+
 
